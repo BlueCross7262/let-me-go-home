@@ -12,7 +12,6 @@ import {
 const ROOT = join(__dirname, '..', '..');
 const AGENT = readFileSync(join(ROOT, 'agents', 'executor-opencode.md'), 'utf8').replace(/\r\n/g, '\n');
 const EXECUTOR = readFileSync(join(ROOT, 'agents', 'executor.md'), 'utf8').replace(/\r\n/g, '\n');
-const CODEX_REVIEWER = readFileSync(join(ROOT, 'agents', 'codex-reviewer.md'), 'utf8').replace(/\r\n/g, '\n');
 const RULES = readFileSync(join(ROOT, 'scripts', 'executor-opencode-rules.md'), 'utf8').replace(/\r\n/g, '\n');
 const RUNNER_LIB = readFileSync(join(ROOT, 'scripts', 'lib', 'executor-opencode-runner.mjs'), 'utf8');
 const SCRIPTS_DIR = join(ROOT, 'scripts').replace(/\\/g, '/');
@@ -88,7 +87,6 @@ describe('agent body', () => {
     expect(RUNNER_LIB).toContain(`'${SENTINEL_PREFIX} '`);
     expect(RULES).toContain(BLOCKED_FIRST_LINE);
     expect(EXECUTOR).toContain(BLOCKED_FIRST_LINE);
-    expect(frontmatter(CODEX_REVIEWER).tools).toContain(CTX_EXECUTE_ID);
     expect(AGENT).toContain(CTX_EXECUTE_ID);
   });
 

@@ -15,7 +15,7 @@ events — `SessionStart`, `PreToolUse`, `PreCompact`, `Stop` — with one comma
 each, and no `PostToolUse`. The one per-tool matcher is `Agent|Task` on
 `PreToolUse`: `hooks/agent-model-gate.mjs` blocks a `let-me-go-home:` agent
 spawned on any model but its tier: sonnet, opus for `critic`, or haiku for `explore`,
-`document-specialist`, `codex-reviewer` and `executor-opencode`. Any change that would add another
+`document-specialist` and `executor-opencode`. Any change that would add another
 per-tool hook, or widen that matcher, defeats the purpose of the repository.
 
 `hooks/hooks.json` also names one function-hook module, `hooks/register.tsx`,
@@ -28,10 +28,10 @@ counters from the session's chain state. Keep it that narrow.
 | Path | What lives there |
 |---|---|
 | `src/**` | TypeScript. Compiled to `dist/` by `tsc`. |
-| `scripts/*.mjs`, `scripts/*.cjs` | The scripts skills and agents invoke. Standalone — they must run when `dist/` is absent. The `codex-*.cjs` scripts and `codex-reviewer-args.mjs` serve the `codex-reviewer` agent. `executor-opencode-run.mjs`, `executor-opencode-rules.md` and the `lib/executor-opencode-*.mjs` modules serve the `executor-opencode` agent: the runner reads `lmgh.executorOpencode.*` from settings, runs `opencode run --auto` without a shell, and prints a report that starts with a sentinel line on failure. `lmgh-defaults.mjs` is the only script that writes the user's `settings.json`: read-only unless `--apply --paths` is given, and `LMGH_SETTINGS_FILE` points it at another file for tests. |
+| `scripts/*.mjs`, `scripts/*.cjs` | The scripts skills and agents invoke. Standalone — they must run when `dist/` is absent. `executor-opencode-run.mjs`, `executor-opencode-rules.md` and the `lib/executor-opencode-*.mjs` modules serve the `executor-opencode` agent: the runner reads `lmgh.executorOpencode.*` from settings, runs `opencode run --auto` without a shell, and prints a report that starts with a sentinel line on failure. `lmgh-defaults.mjs` is the only script that writes the user's `settings.json`: read-only unless `--apply --paths` is given, and `LMGH_SETTINGS_FILE` points it at another file for tests. |
 | `scripts/lib/*.mjs` | Shared helpers for those scripts and for the hook entry points in `hooks/`. |
 | `skills/<name>/SKILL.md` | The twelve shipped skills. |
-| `agents/*.md` | The thirteen shipped agents, auto-discovered. No `agents` key in the manifest. |
+| `agents/*.md` | The twelve shipped agents, auto-discovered. No `agents` key in the manifest. |
 | `hooks/hooks.json` | The four hook registrations and the one `modules` entry. |
 | `hooks/run.cjs`, `hooks/*.mjs` | The hook entry points `hooks/hooks.json` runs. `run.cjs` is the runner; `workflow-session-start.mjs`, `agent-model-gate.mjs`, `workflow-pre-compact.mjs` and `ralph-stop.mjs` are the hooks. Standalone — they must run when `dist/` is absent. They import their helpers from `../scripts/lib/`. |
 | `hooks/register.tsx`, `hooks/line.ts`, `types/index.d.ts` | The progress-line mod: reads the chain state files and draws `Phase n/N · Story n/N` above the prompt. Loaded as TypeScript, no build step. `hooks/line.test.ts` runs under `claude plugin test` on a copy of the plugin, not under vitest. |

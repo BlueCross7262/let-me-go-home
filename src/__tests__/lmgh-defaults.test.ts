@@ -15,14 +15,6 @@ const CLI = join(__dirname, '..', '..', 'scripts', 'lmgh-defaults.mjs');
 const DEEP_INTERVIEW_SKILL = join(__dirname, '..', '..', 'skills', 'deep-interview', 'SKILL.md');
 
 const ALL_PATHS = [
-  'lmgh.codexReviewer.threshold',
-  'lmgh.codexReviewer.belowModel',
-  'lmgh.codexReviewer.aboveModel',
-  'lmgh.codexReviewer.belowFast',
-  'lmgh.codexReviewer.aboveFast',
-  'lmgh.codexReviewer.belowEffort',
-  'lmgh.codexReviewer.aboveEffort',
-  'lmgh.codexReviewer.usageWindow',
   'lmgh.deepInterview.ambiguityThreshold',
   'lmgh.executorOpencode.model',
   'lmgh.executorOpencode.variant',
@@ -71,24 +63,11 @@ afterEach(() => {
 });
 
 describe('defaults table', () => {
-  it('lists exactly the twelve settings keys the plugin reads', () => {
+  it('lists exactly the four settings keys the plugin reads', () => {
     const flat = Object.entries(LMGH_SETTINGS_DEFAULTS as Record<string, Record<string, unknown>>).flatMap(
       ([group, keys]) => Object.keys(keys).map((key) => `lmgh.${group}.${key}`),
     );
     expect(flat.sort()).toEqual([...ALL_PATHS].sort());
-  });
-
-  it('matches the codexReviewer defaults of the resolver', () => {
-    expect(LMGH_SETTINGS_DEFAULTS.codexReviewer).toEqual({
-      threshold: 90,
-      belowModel: 'gpt-6-luna',
-      aboveModel: 'gpt-6-luna',
-      belowFast: 'off',
-      aboveFast: 'off',
-      belowEffort: 'medium',
-      aboveEffort: 'low',
-      usageWindow: 'weekly',
-    });
   });
 
   it('matches the ambiguity threshold default stated by the deep-interview skill', () => {
@@ -122,7 +101,7 @@ describe('defaults table', () => {
 });
 
 describe('planLmghDefaults', () => {
-  it('reports all twelve keys when the file does not exist', () => {
+  it('reports all four keys when the file does not exist', () => {
     const plan = planLmghDefaults(file);
     expect(plan.status).toBe('ok');
     expect(plan.exists).toBe(false);
@@ -134,8 +113,8 @@ describe('planLmghDefaults', () => {
     const plan = planLmghDefaults(file);
     expect(plan.status).toBe('ok');
     expect(pathsOf(plan)).toEqual(ALL_PATHS.filter((p) => p !== 'lmgh.deepInterview.ambiguityThreshold').sort());
-    const threshold = plan.missing.find((m: { path: string }) => m.path === 'lmgh.codexReviewer.threshold');
-    expect(threshold.value).toBe(90);
+    const model = plan.missing.find((m: { path: string }) => m.path === 'lmgh.executorOpencode.model');
+    expect(model.value).toBe('opencode/muse-spark-1.3-contributor-free');
   });
 
   it('reports nothing when every key exists', () => {
@@ -144,8 +123,8 @@ describe('planLmghDefaults', () => {
   });
 
   it.each([null, '', '   ', 'bad value', 7, false, [], {}])('treats an existing key with value %j as present', (value) => {
-    writeJson({ lmgh: { codexReviewer: { belowModel: value } } });
-    expect(pathsOf(planLmghDefaults(file))).not.toContain('lmgh.codexReviewer.belowModel');
+    writeJson({ lmgh: { executorOpencode: { variant: value } } });
+    expect(pathsOf(planLmghDefaults(file))).not.toContain('lmgh.executorOpencode.variant');
   });
 
   it('is unreadable for invalid JSON, comments and a non-object root', () => {
@@ -165,14 +144,12 @@ describe('planLmghDefaults', () => {
   });
 
   it('skips a group that is not an object and still reports the other group', () => {
-    writeJson({ lmgh: { codexReviewer: ['a'] } });
+    writeJson({ lmgh: { executorOpencode: ['a'] } });
     const plan = planLmghDefaults(file);
     expect(plan.status).toBe('ok');
-    expect(plan.skipped).toEqual(['codexReviewer']);
+    expect(plan.skipped).toEqual(['executorOpencode']);
     expect(pathsOf(plan)).toEqual([
       'lmgh.deepInterview.ambiguityThreshold',
-      'lmgh.executorOpencode.model',
-      'lmgh.executorOpencode.variant',
       'lmgh.ralph.use-executor-opencode',
     ]);
   });
@@ -183,8 +160,8 @@ describe('planLmghDefaults', () => {
   });
 
   it('does not treat inherited properties as present', () => {
-    writeJson({ lmgh: { codexReviewer: {} } });
-    expect(pathsOf(planLmghDefaults(file))).toContain('lmgh.codexReviewer.threshold');
+    writeJson({ lmgh: { executorOpencode: {} } });
+    expect(pathsOf(planLmghDefaults(file))).toContain('lmgh.executorOpencode.model');
   });
 
   it('never puts a settings value or a parser message into the unreadable result', () => {
@@ -209,27 +186,28 @@ describe('applyLmghDefaults', () => {
     writeJson(TYPICAL);
     const result = applyLmghDefaults(file, ALL_PATHS);
     expect(result.added).not.toContain('lmgh.deepInterview.ambiguityThreshold');
-    expect(result.added).toHaveLength(11);
+    expect(result.added).toHaveLength(3);
     const written = JSON.parse(readText());
     expect(written.lmgh.deepInterview.ambiguityThreshold).toBe(0.05);
-    expect(written.lmgh.codexReviewer).toEqual(LMGH_SETTINGS_DEFAULTS.codexReviewer);
+    expect(written.lmgh.executorOpencode).toEqual(LMGH_SETTINGS_DEFAULTS.executorOpencode);
     expect(written.env).toEqual(TYPICAL.env);
     expect(written.language).toBe('korean');
   });
 
   it('writes only the approved paths', () => {
     writeJson(TYPICAL);
-    const approved = ['lmgh.codexReviewer.threshold', 'lmgh.codexReviewer.aboveEffort'];
+    const approved = ['lmgh.executorOpencode.model', 'lmgh.executorOpencode.variant'];
     const result = applyLmghDefaults(file, approved);
     expect([...result.added].sort()).toEqual([...approved].sort());
     const written = JSON.parse(readText());
-    expect(written.lmgh.codexReviewer).toEqual({ threshold: 90, aboveEffort: 'low' });
+    expect(written.lmgh.executorOpencode).toEqual({ model: 'opencode/muse-spark-1.3-contributor-free', variant: 'medium' });
+    expect(written.lmgh.ralph).toBeUndefined();
   });
 
   it('never overwrites an existing key even when it is approved', () => {
-    writeJson({ lmgh: { codexReviewer: { belowModel: null, threshold: 'abc' } } });
+    writeJson({ lmgh: { executorOpencode: { variant: null, model: 'abc' } } });
     const before = readText();
-    const result = applyLmghDefaults(file, ['lmgh.codexReviewer.belowModel', 'lmgh.codexReviewer.threshold']);
+    const result = applyLmghDefaults(file, ['lmgh.executorOpencode.variant', 'lmgh.executorOpencode.model']);
     expect(result.added).toEqual([]);
     expect(result.ignored.map((i: { reason: string }) => i.reason)).toEqual(['already-present', 'already-present']);
     expect(readText()).toBe(before);
@@ -238,7 +216,7 @@ describe('applyLmghDefaults', () => {
   it('ignores approved paths that are not default paths', () => {
     writeJson(TYPICAL);
     const before = readText();
-    const bad = ['lmgh.codexReviewer.surprise', '__proto__.polluted', 'env.TYPESAFE_API_KEY', 'lmgh', 'constructor.prototype.x', ''];
+    const bad = ['lmgh.executorOpencode.surprise', '__proto__.polluted', 'env.TYPESAFE_API_KEY', 'lmgh', 'constructor.prototype.x', ''];
     const result = applyLmghDefaults(file, bad);
     expect(result.added).toEqual([]);
     expect(result.ignored.every((i: { reason: string }) => i.reason === 'not-a-default-path')).toBe(true);
@@ -249,11 +227,11 @@ describe('applyLmghDefaults', () => {
   it('does not add a key that another process added after the plan', () => {
     writeJson(TYPICAL);
     planLmghDefaults(file);
-    const raced = { ...TYPICAL, lmgh: { ...TYPICAL.lmgh, codexReviewer: { threshold: 55 } } };
+    const raced = { ...TYPICAL, lmgh: { ...TYPICAL.lmgh, executorOpencode: { model: 'user/model' } } };
     writeJson(raced);
-    const result = applyLmghDefaults(file, ['lmgh.codexReviewer.threshold', 'lmgh.codexReviewer.belowModel']);
-    expect(result.added).toEqual(['lmgh.codexReviewer.belowModel']);
-    expect(JSON.parse(readText()).lmgh.codexReviewer.threshold).toBe(55);
+    const result = applyLmghDefaults(file, ['lmgh.executorOpencode.model', 'lmgh.executorOpencode.variant']);
+    expect(result.added).toEqual(['lmgh.executorOpencode.variant']);
+    expect(JSON.parse(readText()).lmgh.executorOpencode.model).toBe('user/model');
   });
 
   it('writes nothing for unreadable and conflicting files', () => {
@@ -297,8 +275,8 @@ describe('applyLmghDefaults', () => {
   it('keeps a BOM-prefixed file readable', () => {
     writeFileSync(file, '﻿' + JSON.stringify(TYPICAL, null, 2) + '\n', 'utf8');
     const result = applyLmghDefaults(file, ALL_PATHS);
-    expect(result.added).toHaveLength(11);
-    expect(JSON.parse(readText().replace(/^﻿/, '')).lmgh.codexReviewer.threshold).toBe(90);
+    expect(result.added).toHaveLength(3);
+    expect(JSON.parse(readText().replace(/^﻿/, '')).lmgh.executorOpencode.variant).toBe('medium');
   });
 
   it('never puts an unrelated settings value into the result', () => {
@@ -329,7 +307,7 @@ describe('applyLmghDefaults', () => {
     }
     applyLmghDefaults(file, ALL_PATHS);
     expect(lstatSync(file).isSymbolicLink()).toBe(true);
-    expect(JSON.parse(readFileSync(real, 'utf8')).lmgh.codexReviewer.threshold).toBe(90);
+    expect(JSON.parse(readFileSync(real, 'utf8')).lmgh.executorOpencode.variant).toBe('medium');
   });
 
   it.skipIf(process.platform === 'win32')('keeps the file mode', () => {
@@ -350,7 +328,7 @@ describe('command line', () => {
     const json = JSON.parse(r.stdout);
     expect(json.status).toBe('ok');
     expect(json.file).toBe(file);
-    expect(json.missing).toHaveLength(11);
+    expect(json.missing).toHaveLength(3);
     expect(readText()).toBe(before);
     expect(r.stdout).not.toContain(SECRET);
   });
@@ -379,11 +357,11 @@ describe('command line', () => {
 
   it('applies only the approved paths', () => {
     writeJson(TYPICAL);
-    const r = runCli(['--apply', '--paths', 'lmgh.codexReviewer.threshold,lmgh.codexReviewer.belowModel']);
+    const r = runCli(['--apply', '--paths', 'lmgh.executorOpencode.model,lmgh.executorOpencode.variant']);
     expect(r.status).toBe(0);
     const json = JSON.parse(r.stdout);
-    expect(json.added.sort()).toEqual(['lmgh.codexReviewer.belowModel', 'lmgh.codexReviewer.threshold']);
-    expect(JSON.parse(readText()).lmgh.codexReviewer).toEqual({ threshold: 90, belowModel: 'gpt-6-luna' });
+    expect(json.added.sort()).toEqual(['lmgh.executorOpencode.model', 'lmgh.executorOpencode.variant']);
+    expect(JSON.parse(readText()).lmgh.executorOpencode).toEqual({ model: 'opencode/muse-spark-1.3-contributor-free', variant: 'medium' });
     expect(r.stdout).not.toContain(SECRET);
   });
 

@@ -1,10 +1,8 @@
 import { chmodSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { atomicWriteFileSync } from './atomic-write.mjs';
-import { CODEX_REVIEWER_DEFAULTS } from './codex-reviewer-settings.mjs';
 import { NAMESPACE } from './namespace.mjs';
 
 export const LMGH_SETTINGS_DEFAULTS = {
-  codexReviewer: CODEX_REVIEWER_DEFAULTS,
   deepInterview: { ambiguityThreshold: 0.2 },
   executorOpencode: { model: 'opencode/muse-spark-1.3-contributor-free', variant: 'medium' },
   ralph: { 'use-executor-opencode': false },
